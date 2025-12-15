@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz App</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<style>
+    body {
+    font-family: Arial, sans-serif;
+    background-color: #f0f0f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+}
+
+.quiz-container {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    max-width: 500px;
+    text-align: center;
+}
+
+h1, h2 {
+    color: #333;
+}
+
+#timer {
+    font-weight: bold;
+    color: #ff0000;
+    margin: 10px 0;
+}
+
+button {
+    background-color: #4CAF50;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    margin: 5px;
+}
+
+button:hover {
+    background-color: #45a049;
+}
+
+button:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+}
+
+.options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 20px 0;
+    text-align: left;
+}
+
+.options label {
+    display: block;
+    background-color: #e7f3ff;
+    color: #333;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.options label:hover {
+    background-color: #d0e7ff;
+}
+
+.options input[type="radio"] {
+    margin-right: 10px;
+}
+
+.options label.correct {
+    background-color: #d4edda !important;
+    color: #155724;
+}
+
+.options label.incorrect {
+    background-color: #f8d7da !important;
+    color: #721c24;
+}
+
+.question {
+    margin: 20px 0;
+}
+
+#results {
+    margin-top: 20px;
+}
+
+@media (max-width: 600px) {
+    .quiz-container {
+        margin: 10px;
+        padding: 15px;
+    }
+}
+</style>
+<body>
+    <div class="quiz-container">
+        <h1>Quiz App</h1>
+        <div id="quiz">
+            <div id="timer">Time: <span id="time-left">5</span>s</div>
+            <button id="start-btn">Start Quiz</button>
+            <button id="next-btn" style="display: none;">Next Question</button>
+            
+            <!-- Question 1 -->
+            <div id="question-1" class="question" style="display: none;">
+                <h2>What is the capital of France?</h2>
+                <div class="options">
+                    <label><input type="radio" name="q1" value="0"> Berlin</label><br>
+                    <label><input type="radio" name="q1" value="1"> Madrid</label><br>
+                    <label><input type="radio" name="q1" value="2"> Paris</label><br>
+                    <label><input type="radio" name="q1" value="3"> Rome</label>
+                </div>
+            </div>
+            
+            <!-- Question 2 -->
+            <div id="question-2" class="question" style="display: none;">
+                <h2>Which planet is known as the Red Planet?</h2>
+                <div class="options">
+                    <label><input type="radio" name="q2" value="0"> Venus</label><br>
+                    <label><input type="radio" name="q2" value="1"> Mars</label><br>
+                    <label><input type="radio" name="q2" value="2"> Jupiter</label><br>
+                    <label><input type="radio" name="q2" value="3"> Saturn</label>
+                </div>
+            </div>
+            
+            <!-- Question 3 -->
+            <div id="question-3" class="question" style="display: none;">
+                <h2>What is 2 + 2?</h2>
+                <div class="options">
+                    <label><input type="radio" name="q3" value="0"> 3</label><br>
+                    <label><input type="radio" name="q3" value="1"> 4</label><br>
+                    <label><input type="radio" name="q3" value="2"> 5</label><br>
+                    <label><input type="radio" name="q3" value="3"> 6</label>
+                </div>
+            </div>
+        </div>
+        <div id="results" style="display: none;">
+            <h2>Your Score: <span id="score"></span>/3</h2>
+            <p id="feedback"></p>
+            <button id="restart-btn">Restart Quiz</button>
+            <p>High Score: <span id="high-score">0</span></p>
+        </div>
+    </div>
+    <script>
+        let currentQuestion = 0;
+        let score = 0;
+        let timeLeft = 5;
+        let timer;
+
+// Correct answers (0-based index for each question)
+        const correctAnswers = [2, 1, 1];  // q1: 2 (Paris), q2: 1 (Mars), q3: 1 (4)
+
+// Elements
+        const startBtn = document.getElementById('start-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const timerEl = document.getElementById('time-left');
+        const resultsEl = document.getElementById('results');
+        const scoreEl = document.getElementById('score');
+        const feedbackEl = document.getElementById('feedback');
+        const highScoreEl = document.getElementById('high-score');
+        const restartBtn = document.getElementById('restart-btn');
+        const quizEl = document.getElementById('quiz');
+
+        // Load high score from localStorage
+        let highScore = localStorage.getItem('quizHighScore') || 0;
+        highScoreEl.textContent = highScore;
+
+        // Event listeners
+        startBtn.addEventListener('click', startQuiz);
+        nextBtn.addEventListener('click', nextQuestion);
+        restartBtn.addEventListener('click', restartQuiz);
+
+        // Start quiz
+        function startQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            startBtn.style.display = 'none';
+            nextBtn.style.display = 'none';
+            resultsEl.style.display = 'none';
+            quizEl.style.display = 'block';
+            document.querySelectorAll('.question').forEach(q => q.style.display = 'none');
+            showQuestion();
+            startTimer();
+            // Reset all radios and classes
+            document.querySelectorAll('input[type="radio"]').forEach(r => {
+                r.checked = false;
+                r.parentElement.classList.remove('correct', 'incorrect');
+            });
+        }
+
+        // Show current question
+        function showQuestion() {
+            document.querySelectorAll('.question').forEach((q, index) => {
+                q.style.display = index === currentQuestion ? 'block' : 'none';
+            });
+        }
+
+        // Next question
+        function nextQuestion() {
+            // Get selected answer
+            const currentRadios = document.querySelectorAll(`input[name="q${currentQuestion + 1}"]`);
+            let selectedValue = -1;
+            currentRadios.forEach(radio => {
+                if (radio.checked) {
+                    selectedValue = parseInt(radio.value);
+                }
+            });
+
+            // Highlight feedback
+            const labels = document.querySelectorAll(`#question-${currentQuestion + 1} .options label`);
+            labels.forEach((label, index) => {
+                if (index === correctAnswers[currentQuestion]) {
+                    label.classList.add('correct');
+                } else if (index === selectedValue && selectedValue !== correctAnswers[currentQuestion]) {
+                    label.classList.add('incorrect');
+                }
+            });
+
+            // Add to score if correct
+            if (selectedValue === correctAnswers[currentQuestion]) {
+                score++;
+            }
+
+            currentQuestion++;
+            if (currentQuestion < correctAnswers.length) {
+                nextBtn.style.display = 'none';
+                clearInterval(timer);
+                timeLeft = 5;
+                timerEl.textContent = timeLeft;
+                startTimer();
+                showQuestion();
+            } else {
+                endQuiz();
+            }
+        }
+
+        // Timer
+        function startTimer() {
+            timer = setInterval(() => {
+                timeLeft--;
+                timerEl.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    nextQuestion();  // Advance on timeout
+                }
+            }, 1000);
+        }
+
+        // End quiz
+        function endQuiz() {
+            clearInterval(timer);
+            quizEl.style.display = 'none';
+            resultsEl.style.display = 'block';
+            scoreEl.textContent = score;
+            feedbackEl.textContent = score >= 2 ? 'Great job!' : 'Keep practicing!';
+            
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('quizHighScore', highScore);
+                highScoreEl.textContent = highScore;
+            }
+        }
+
+        // Restart quiz
+        function restartQuiz() {
+            resultsEl.style.display = 'none';
+            startBtn.style.display = 'block';
+            document.querySelectorAll('.question').forEach(q => q.style.display = 'none');
+            document.querySelectorAll('input[type="radio"]').forEach(r => {
+                r.checked = false;
+                r.parentElement.classList.remove('correct', 'incorrect');
+            });
+            clearInterval(timer);
+            timeLeft = 5;
+            timerEl.textContent = timeLeft;
+        }
+    </script>
+</body>
+</html>
